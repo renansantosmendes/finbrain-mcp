@@ -273,6 +273,89 @@ stress-test strategies against synthetic scenarios.
 "serie_n": [values...]}`, where each list holds `n_days` values of the
 chosen `value_type`.
 
+### finbrain-server analytics (`skills/finbrain_server`)
+
+These tools call the `finbrain-server` API. Each one returns the server JSON
+as a string. When the server cannot be reached, or answers with an error, the
+result is `{"error": "..."}` with the HTTP status and the server detail.
+
+#### `get_asset_indicators`
+
+Bollinger Bands, ATR, ADX, directional indicators and stochastic of one asset.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ticker` | `str` | — | Yahoo Finance ticker (e.g. `PETR4.SA`, `AAPL`). |
+| `period` | `str` | `6mo` | History window, such as `3mo`, `6mo`, `1y`. |
+
+#### `get_asset_risk_metrics`
+
+Risk and performance metrics of one asset, with beta against a benchmark.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ticker` | `str` | — | Yahoo Finance ticker. |
+| `period` | `str` | `1y` | History window. |
+| `risk_free` | `float` | `0.0` | Annual risk-free rate (`0.1` means 10%). |
+| `benchmark` | `str` | `^BVSP` | Benchmark ticker used for beta. |
+
+#### `get_portfolio_risk`
+
+Risk and performance metrics of a portfolio.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `positions` | `list[dict]` | — | Objects with `ticker` and `weight` (between 0 and 1), e.g. `[{"ticker": "PETR4.SA", "weight": 0.6}, {"ticker": "VALE3.SA", "weight": 0.4}]`. |
+| `period` | `str` | `1y` | History window. |
+| `risk_free` | `float` | `0.0` | Annual risk-free rate. |
+| `benchmark` | `str` | `^BVSP` | Benchmark ticker. |
+
+#### `get_ibov_last`
+
+Last traded value of the Ibovespa. No parameters.
+
+#### `get_market_dashboard`
+
+Watchlist quotes and Brazilian rates in one call.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `tickers` | `str` | `""` | Comma-separated tickers, up to 20. Empty uses the server watchlist. |
+| `period` | `str` | `1y` | History window. |
+
+#### `get_brazil_macro_summary`
+
+Latest Selic rate, CDI, 12-month IPCA and real interest rate. No parameters.
+
+#### `list_bcb_series`
+
+Lists the Central Bank series that `finbrain-server` can read. Use it to find
+the series name before calling `get_bcb_series`. No parameters.
+
+#### `simulate_asset_garch`
+
+Simulates future prices of a real asset with a GARCH(1,1) model fitted on its
+history.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ticker` | `str` | — | Yahoo Finance ticker. |
+| `horizon_days` | `int` | `126` | Trading days to simulate. |
+| `n_paths` | `int` | `500` | Number of simulated paths. |
+| `history_period` | `str` | `2y` | History used to fit the model. |
+| `seed` | `int \| None` | `None` | Seed for reproducible results. Omitted when `None`. |
+
+#### `get_fundamental_analysis_with_peers`
+
+Fundamental analysis of a company compared with its peers.
+
+| Parameter | Type | Default | Description |
+|---|---|---|---|
+| `ticker` | `str` | — | Yahoo Finance ticker. |
+| `frequency` | `str` | `annual` | `annual` or `quarterly`. |
+| `periods` | `int` | `4` | Number of periods to compare. |
+| `peers` | `str` | `""` | Comma-separated peer tickers. Empty lets the server choose. |
+
 ## Error handling
 
 Tools generally do not raise exceptions across the MCP boundary; instead

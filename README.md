@@ -44,19 +44,30 @@ flowchart TB
         comp["asset_comparison"]
         mb["macro_brasil"]
         mg["macro_global"]
+        fbs["finbrain_server"]
+    end
+    subgraph clients["clients/finbrain_server"]
+        fbc["FinbrainServerClient<br/>GET and POST, error mapping"]
+        auth["ServiceAccountTokenProvider<br/>login, refresh, cache"]
     end
     subgraph data["External data"]
         yahoo["Yahoo Finance<br/>(yfinance)"]
         bcb["Banco Central<br/>SGS, PTAX, Focus"]
         wb["World Bank<br/>(wbdata)"]
+        fbserver["finbrain-server<br/>(/api/v1, Bearer token)"]
+        authsvc["auth_service<br/>(/api/v1/auth)"]
     end
 
     client -->|"POST /mcp (JSON-RPC)"| mount --> fastmcp
     fastmcp --> lc --> trace
-    trace --> stock & fund & tech & comp & mb & mg
+    trace --> stock & fund & tech & comp & mb & mg & fbs
     stock & fund & tech & comp --> yahoo
     mb --> bcb
     mg --> wb
+    fbs --> fbc
+    fbc --> auth
+    fbc -->|"HTTPS"| fbserver
+    auth -->|"login, refresh"| authsvc
 ```
 
 - Each **skill** is a folder in `skills/` with a `tools.py` file that contains
@@ -82,6 +93,12 @@ flowchart TB
 | Global macroeconomics | `skills/macro_global` | World Bank indicators, indicator search and country comparison |
 | Cryptocurrencies (disabled) | `skills/cripto` | Price, candles (OHLCV) and order book via `ccxt`. Code kept, but outside the tool registry (`mcp_server.py`) and outside `requirements.txt` |
 | Synthetic series (disabled) | `skills/synthetic_series` | Generates N synthetic price series with a GARCH(1,1) model (`arch`). Code kept, but outside the tool registry and outside `requirements.txt` |
+| finbrain-server analytics | `skills/finbrain_server` | Tools that call `finbrain-server`: asset indicators and risk, portfolio risk, Ibovespa, market dashboard, Brazil macro summary, BCB series list, GARCH simulation of a real asset, fundamental analysis with peers. Uses the client in `clients/finbrain_server` |
+
+The `finbrain-server` tools need the server URL and a token. See
+[Environment variables](#environment-variables). Without a token they still
+work when `finbrain-server` runs with authentication turned off, which is not
+the case in production.
 
 The two disabled skills were removed from the deployment because their
 dependencies (`ccxt`, and `arch` with `scipy` and `statsmodels`) exceeded the
@@ -122,6 +139,17 @@ Set in `.env` (see `.env.example`):
 | `LANGFUSE_PUBLIC_KEY` | No | Langfuse public key, used for tracing tool calls |
 | `LANGFUSE_SECRET_KEY` | No | Langfuse secret key |
 | `LANGFUSE_HOST` | No | Host of the Langfuse instance (cloud or self-hosted) |
+| `FINBRAIN_SERVER_URL` | No | Base URL of `finbrain-server`. Default `https://finbrain-server.vercel.app` |
+| `FINBRAIN_SERVER_TOKEN` | No | Static bearer token sent to `finbrain-server`. Takes precedence over the service account |
+| `FINBRAIN_SERVICE_EMAIL` | No | E-mail of the service account that signs in to `auth_service` |
+| `FINBRAIN_SERVICE_PASSWORD` | No | Password of the service account. Never commit it |
+| `AUTH_SERVICE_URL` | No | Base URL of `auth_service`. Default `https://authservice-delta.vercel.app` |
+
+The service account needs active access to the `finbrain` application in
+`auth_service`. The server signs in with `application: "finbrain"`, keeps the
+access token in memory, renews it with the refresh token before it expires,
+and signs in again if the renewal fails. Without `FINBRAIN_SERVER_TOKEN` and
+without the service account variables, requests are sent with no token.
 
 Without these variables the server works normally; only the tool tracing is
 disabled.
