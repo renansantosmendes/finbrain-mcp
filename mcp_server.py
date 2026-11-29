@@ -32,6 +32,7 @@ from skills.technical_analysis.tools import collect_technical_indicators
 from skills.asset_comparison.tools import compare_assets
 from skills.macro_brasil.tools import get_bcb_series, get_ptax_dolar_periodo, get_market_expectations
 from skills.macro_global.tools import get_world_bank_indicator, search_world_bank_indicator, compare_countries_latest
+from skills.finbrain_server.tools import FINBRAIN_SERVER_TOOLS
 
 mcp = MCPServer("finbrain")
 
@@ -46,6 +47,7 @@ LANGCHAIN_TOOLS = [
     get_world_bank_indicator,
     search_world_bank_indicator,
     compare_countries_latest,
+    *FINBRAIN_SERVER_TOOLS,
 ]
 
 
